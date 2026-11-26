@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motorbike Photo Database</title>
+<style>
+  :root{--bg:#16140f;--panel:#201d16;--ink:#ece4d2;--mute:#9a917c;--accent:#d9822b;--line:#3a3528}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Georgia,"Times New Roman",serif}
+  header{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  h1{font-size:20px;margin:0;letter-spacing:.04em;font-weight:normal}
+  h1 b{color:var(--accent)}
+  button,select,input[type=search]{font:inherit;background:#2a261c;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  input[type=search]{cursor:text;min-width:180px}
+  .spacer{flex:1}
+  #count,#folder{color:var(--mute);font-size:13px}
+  #msg{max-width:620px;margin:12vh auto;text-align:center;color:var(--mute)}
+  #msg code{background:#2a261c;padding:2px 6px;border-radius:3px;color:var(--ink)}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;cursor:pointer;position:relative}
+  .card:hover{border-color:var(--accent)}
+  .card img{width:100%;height:170px;object-fit:cover;display:block;background:#000}
+  .card .cap{padding:6px 10px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+  .card .cap span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border-radius:2px;border:1px solid var(--line)}
+  .tag.bw{color:#ccc}.tag.col{color:var(--accent);border-color:var(--accent)}
+  .edited::after{content:"edited";position:absolute;top:8px;left:8px;background:var(--accent);color:#000;font-size:10px;padding:1px 6px;border-radius:2px;text-transform:uppercase;letter-spacing:.06em}
+  .card.orig{border-style:dashed}
+  .card.orig::after{content:"original";position:absolute;top:8px;left:8px;background:#e8e0cc;color:#000;font-size:10px;padding:1px 6px;border-radius:2px;text-transform:uppercase;letter-spacing:.06em}
+  #showorig{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px;cursor:pointer}
+  #vtoggle{display:none}
+  #vcrop.on{background:var(--accent);color:#000;border-color:var(--accent)}
+  #vcrop:disabled{opacity:.4;cursor:default}
+  #stage.crop,#stage.crop #vimg{cursor:crosshair}
+  #cropbox{position:absolute;display:none;z-index:4;border:1px dashed #fff;outline:1px solid #000;box-shadow:0 0 0 4000px #000a;cursor:move;touch-action:none}
+  #cropbox b{position:absolute;width:12px;height:12px;background:#fff;border:1px solid #000;margin:-6px 0 0 -6px;box-sizing:border-box}
+  #cropbox b[data-h=nw]{left:0;top:0;cursor:nwse-resize}#cropbox b[data-h=n]{left:50%;top:0;cursor:ns-resize}#cropbox b[data-h=ne]{left:100%;top:0;cursor:nesw-resize}
+  #cropbox b[data-h=w]{left:0;top:50%;cursor:ew-resize}#cropbox b[data-h=e]{left:100%;top:50%;cursor:ew-resize}
+  #cropbox b[data-h=sw]{left:0;top:100%;cursor:nesw-resize}#cropbox b[data-h=s]{left:50%;top:100%;cursor:ns-resize}#cropbox b[data-h=se]{left:100%;top:100%;cursor:nwse-resize}
+  #croppanel{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;z-index:6;background:#201d16f0;border:1px solid var(--accent);border-radius:6px;padding:8px 12px;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 160px);font-size:13px;color:var(--ink)}
+  #croppanel button{padding:3px 12px;font-size:13px}
+  #croppanel .primary{background:var(--accent);color:#000;border-color:var(--accent)}
+  #croppanel .primary:disabled{opacity:.4;cursor:default}
+  #cropinfo{min-width:9em;text-align:center}
+  #cropnote{color:var(--mute);font-size:12px;flex-basis:100%;text-align:center}
+  #vrot.on{background:var(--accent);color:#000;border-color:var(--accent)}
+  #vrot:disabled{opacity:.4;cursor:default}
+  #xhair{position:absolute;display:none;width:46px;height:46px;margin:-23px 0 0 -23px;z-index:5;cursor:move;touch-action:none}
+  #xhair::before,#xhair::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px #000}
+  #xhair::before{left:22px;top:0;width:2px;height:46px}
+  #xhair::after{top:22px;left:0;height:2px;width:46px}
+  #xhair i{position:absolute;left:13px;top:13px;width:20px;height:20px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000}
+  #vsat.on{background:var(--accent);color:#000;border-color:var(--accent)}
+  #vsat:disabled{opacity:.4;cursor:default}
+  #satpanel{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;z-index:6;background:#201d16f0;border:1px solid var(--accent);border-radius:6px;padding:8px 12px;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 160px);font-size:13px;color:var(--ink)}
+  #satpanel input[type=number]{width:70px;font:inherit;background:#15130e;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px 6px}
+  #satpanel input[type=range]{width:240px}
+  #adjgrid{display:grid;grid-template-columns:auto auto 240px auto auto auto;gap:6px 8px;align-items:center;flex-basis:100%;justify-content:center}
+  #adjgrid b{text-align:right}
+  #adjgrid .off{opacity:.35;pointer-events:none}
+  #adjbtns{display:flex;gap:8px;flex-basis:100%;justify-content:center}
+  #satpanel button{padding:3px 9px;font-size:13px}
+  #satpanel .primary{background:var(--accent);color:#000;border-color:var(--accent)}
+  #satnote{color:var(--mute);font-size:12px;flex-basis:100%;text-align:center}
+  #rotpanel{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:none;z-index:6;background:#201d16f0;border:1px solid var(--accent);border-radius:6px;padding:8px 12px;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 160px);font-size:13px;color:var(--ink)}
+  #rotpanel input[type=number]{width:74px;font:inherit;background:#15130e;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:4px 6px}
+  #rotpanel input[type=range]{width:200px}
+  #rotpanel button{padding:3px 9px;font-size:13px}
+  #rotpanel .primary{background:var(--accent);color:#000;border-color:var(--accent)}
+  #rotnote{color:var(--mute);font-size:12px;flex-basis:100%;text-align:center}
+  #vspot.on{background:var(--accent);color:#000;border-color:var(--accent)}
+  #vspot:disabled{opacity:.4;cursor:default}
+  #stage.spot,#stage.spot #vimg{cursor:none}
+  #reticle{position:absolute;display:none;pointer-events:none;z-index:4;border-radius:50%;border:1px solid #fff;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;transform:translate(-50%,-50%)}
+  #reticle.wait{border-color:var(--accent);opacity:.6}
+  #pdlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:96;padding:16px}
+  #pbox{background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:20px 24px;width:min(720px,100%);box-shadow:0 12px 40px #000}
+  #pbox h2{margin:0 0 12px;font-size:20px;font-weight:normal}
+  #pbody{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+  #pprev{flex:none;width:300px;height:340px;display:flex;align-items:center;justify-content:center;background:#0006;border-radius:4px}
+  #psheet{background:#fff;box-shadow:0 2px 14px #000a;display:flex;align-items:center;justify-content:center;padding:4%}
+  #psheet img{max-width:100%;max-height:100%;display:block;object-fit:contain}
+  #popts{flex:1;min-width:210px;font-size:14px}
+  #popts fieldset{border:1px solid var(--line);border-radius:4px;margin:0 0 12px;padding:8px 12px}
+  #popts legend{color:var(--mute);font-size:12px;padding:0 6px}
+  #popts label{display:block;padding:3px 0;cursor:pointer}
+  #pnote{color:var(--mute);font-size:12px;line-height:1.5}
+  #pbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  #pbtns .primary{background:var(--accent);border-color:var(--accent);color:#000}
+  #adlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:97;padding:16px}
+  #abox{background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:20px 24px;width:min(620px,100%);box-shadow:0 12px 40px #000}
+  #abox h2{margin:0 0 6px;font-size:20px;font-weight:normal}
+  #abox p{margin:6px 0 10px;color:var(--mute);font-size:13px;line-height:1.5}
+  #aprompt{width:100%;min-height:110px;resize:vertical;font:inherit;background:#15130e;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px;box-sizing:border-box}
+  #aprompt:focus{outline:1px solid var(--accent)}
+  #ascope{margin:12px 0 0;font-size:13px;display:none}#ascope label{margin-right:18px;cursor:pointer}#ascope input{margin-right:5px}#ascopenote{color:var(--mute);font-size:12px;margin-top:5px}
+  #arecent{margin:10px 0 0;font-size:12px;color:var(--mute)}
+  #arecent div{padding:4px 8px;margin-top:4px;background:#2a261c;border-radius:3px;cursor:pointer;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #arecent div:hover{background:#3a3528}
+  #abtns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;align-items:center}
+  #abtns .primary{background:var(--accent);border-color:var(--accent);color:#000}
+  #ahint{flex:1;color:var(--mute);font-size:12px}
+  #idlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:97;padding:16px}
+  #ibox{background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:18px 22px;width:min(760px,100%);max-height:92vh;overflow:auto;box-shadow:0 12px 40px #000;box-sizing:border-box}
+  #ibox h2{margin:0 0 4px;font-size:20px;font-weight:normal}
+  #isum{margin:4px 0 10px;color:var(--mute);font-size:13px;line-height:1.5}
+  #itbl{width:100%;border-collapse:collapse;font-size:13px}
+  #itbl td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}
+  #itbl td:first-child{color:var(--mute);white-space:nowrap;width:1%}
+  #itbl input[type=text]{width:100%;box-sizing:border-box;font:inherit;background:#15130e;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:4px 6px}
+  #itbl input[type=text]:focus{outline:1px solid var(--accent)}
+  #itbl .why{color:var(--mute);font-size:12px;margin-top:3px;line-height:1.4}
+  .conf{display:inline-block;font-size:11px;padding:1px 6px;border-radius:2px;margin-top:5px;white-space:nowrap}
+  .conf.high{background:#3d6b35;color:#fff}.conf.medium{background:#8a6d1f;color:#fff}.conf.low{background:#5a3a2e;color:#fff}.conf.checked{background:var(--accent);color:#000}
+  #itbl label{font-size:12px;color:var(--mute);white-space:nowrap;cursor:pointer}
+  #ibtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;align-items:center;flex-wrap:wrap}
+  #ibtns .primary{background:var(--accent);border-color:var(--accent);color:#000}
+  #ibtns .danger{color:#ff9d7a}#ibtns .danger:hover{background:#b3402a;border-color:#b3402a;color:#fff}
+  #ihint{flex:1;color:var(--mute);font-size:12px;min-width:200px}
+  #menu{position:fixed;display:none;min-width:220px;background:#262218;border:1px solid var(--accent);border-radius:4px;padding:4px;z-index:50;box-shadow:0 8px 24px #000a}
+  #menu div{padding:7px 12px;cursor:pointer;border-radius:3px}
+  #menu div:hover{background:var(--accent);color:#000}
+  #menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+  #viewer{position:fixed;inset:0;background:#000e;display:none;z-index:20;flex-direction:column}
+  #stage{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:default}
+  #stage.zoomed{cursor:grab}#stage.grabbing{cursor:grabbing}
+  #vimg{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none;box-shadow:0 0 30px #000;will-change:transform}
+  #vbar{height:50px;flex:none;color:var(--mute);display:flex;gap:14px;align-items:center;justify-content:center;padding:0 16px;background:#0008;font-size:13px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+  #vname{color:var(--ink);overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+  #vbar button{padding:3px 11px;font-size:14px}
+  #zoomlbl{min-width:3.6em;text-align:center;color:var(--ink)}
+  #vhint{overflow:hidden;text-overflow:ellipsis}
+  .nav{position:absolute;top:50%;transform:translateY(-50%);font-size:40px;background:#0005;border:0;color:var(--ink);padding:10px 16px;z-index:3;border-radius:4px}
+  #prev{left:6px}#next{right:6px}
+  #close{position:absolute;top:10px;right:16px;font-size:28px;background:#0005;border:0;z-index:3}
+  #vmsg{position:absolute;left:0;right:0;top:46%;text-align:center;color:var(--ink);font-size:17px;pointer-events:none;z-index:2;text-shadow:0 1px 6px #000;padding:0 60px}
+  #vmsg.err{color:#ff9d7a;pointer-events:auto;user-select:text}
+  #dlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:90;padding:16px}
+  #dlgbox{background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:22px 24px;width:min(640px,100%);box-shadow:0 12px 40px #000}
+  #dlgbox h2{margin:0 0 4px;font-size:20px;font-weight:normal}
+  #dlgbox p{margin:6px 0;color:var(--mute);font-size:13px}
+  #dlgrow{display:flex;gap:8px;margin:12px 0 6px}
+  #dlgpath{flex:1;min-width:0;font:inherit;background:#15130e;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+  #dlgpath:focus{outline:1px solid var(--accent)}
+  #dlgerr{color:#ff9d7a;min-height:1.3em;font-size:13px;margin:4px 0}
+  #recent{margin:8px 0 0;max-height:150px;overflow:auto}
+  #recent div{padding:5px 8px;cursor:pointer;border-radius:3px;color:var(--ink);font-size:13px;word-break:break-all}
+  #recent div:hover{background:#3a3528}
+  #dlgbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  #dlgbtns .primary{background:var(--accent);color:#000;border-color:var(--accent)}
+  #cdlg{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:95;padding:16px}
+  #cbox{background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:22px 24px;width:min(520px,100%);box-shadow:0 12px 40px #000}
+  #cbox h2{margin:0 0 10px;font-size:19px;font-weight:normal}
+  #ctext{color:var(--ink);font-size:14px;line-height:1.5;word-break:break-word}
+  #ccheck{display:none;margin-top:12px;color:var(--ink);font-size:14px;cursor:pointer}
+  #cbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  #cbtns .danger{background:#b3402a;border-color:#b3402a;color:#fff}
+  #cbtns .primary{background:var(--accent);border-color:var(--accent);color:#000}
+  #menu div.danger{color:#ff9d7a}
+  #menu div.danger:hover{background:#b3402a;color:#fff}
+  #busy,#busy *{cursor:wait}
+  #busybox{display:flex;flex-direction:column;align-items:center;gap:12px}
+  #busyspin{width:34px;height:34px;border:4px solid #fff3;border-top-color:var(--accent);border-radius:50%;animation:busyspin .9s linear infinite}
+  @keyframes busyspin{to{transform:rotate(360deg)}}
+  #busytime{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+  #busy{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:100;font-size:18px;text-align:center;padding:20px}
+  #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--accent);color:#000;padding:6px 14px;font-size:13px;line-height:1.35;border-radius:4px;display:none;z-index:110;max-width:90vw;box-shadow:0 2px 8px rgba(0,0,0,.4);opacity:1;transition:opacity .8s ease}
+  #toast.fade{opacity:0}
+  #updbar{display:none;position:relative;z-index:4;background:var(--accent);color:#000;padding:8px 20px;font-size:14px;align-items:center;gap:12px;flex-wrap:wrap}
+  #updbar button{padding:3px 12px;font-size:13px;background:#000;color:var(--accent);border:1px solid #000;border-radius:4px;cursor:pointer}
+  #updbar button.plain{background:transparent;color:#000}
+  #updnotes{display:none;flex-basis:100%;white-space:pre-wrap;font-size:13px;background:#0000001a;padding:8px 10px;border-radius:4px;margin:0}
+  #ver{color:var(--mute);font-size:12px;cursor:pointer}
+  #menu div.off{color:var(--mute);opacity:.45;cursor:not-allowed}
+  #menu div.off:hover{background:transparent}
+  #aiopt{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>Motorbike <b>Photo</b> Database</h1>
+  <input id="search" type="search" placeholder="Filter by file name…">
+  <select id="filter">
+    <option value="all">All photos</option>
+    <option value="bw">Black &amp; white</option>
+    <option value="col">Colour</option>
+  </select>
+  <button id="chfolder" title="Choose a different folder of photos">Change folder…</button>
+  <button id="reload" title="Re-read the folder">Reload folder</button>
+  <label id="aiopt" title="Untick to stop anything being sent to Gemini. Tell me what you want is then unavailable, and Colourise uses the colouriser on this PC instead."><input type="checkbox" id="aicb" checked> Use Gemini AI</label>
+  <label id="showorig" title="Show each untouched original right after its edited copy"><input type="checkbox" id="showorigcb" checked> Originals beside edits</label>
+  <span class="spacer"></span>
+  <span id="folder"></span>
+  <span id="count"></span>
+  <span id="ver" title="Click to check for updates now"></span>
+</header>
+<div id="updbar">
+  <span id="updtxt"></span>
+  <button class="plain" id="updwhat">What's new</button>
+  <button id="updgo">Update now</button>
+  <button class="plain" id="updlater">Later</button>
+  <pre id="updnotes"></pre>
+</div>
+
+<div id="msg" style="display:none"></div>
+<div id="grid"></div>
+
+<div id="viewer">
+  <div id="stage">
+    <img id="vimg" alt="" draggable="false">
+    <div id="vmsg"></div>
+    <div id="reticle"></div>
+    <div id="cropbox"><b data-h="nw"></b><b data-h="n"></b><b data-h="ne"></b><b data-h="w"></b><b data-h="e"></b><b data-h="sw"></b><b data-h="s"></b><b data-h="se"></b></div>
+    <div id="croppanel">
+      <b id="croptitle">Crop</b><span id="cropinfo">Draw a box on the photo</span>
+      <button id="cropall" title="Select the whole picture">Select all</button>
+      <button id="cropgo" class="primary" disabled>Crop</button><button id="cropcancel">Cancel</button>
+      <div id="cropnote">Drag on the photo to draw a box · drag its edges or corners to adjust, or drag inside it to move · Shift+drag to pan · Enter crops</div>
+    </div>
+    <div id="xhair" title="Drag me: the photo rotates around this point"><i></i></div>
+    <div id="rotpanel">
+      <b>Rotate</b>
+      <button id="rm1" title="1 degree anticlockwise">−1°</button><button id="rm01" title="0.1 degree anticlockwise">−0.1°</button>
+      <input type="range" id="rotrange" min="-45" max="45" step="0.1" value="0">
+      <button id="rp01" title="0.1 degree clockwise">+0.1°</button><button id="rp1" title="1 degree clockwise">+1°</button>
+      <input type="number" id="rotnum" min="-180" max="180" step="0.1" value="0"> °
+      <button id="rreset">Reset</button><button id="rapply" class="primary">Apply</button><button id="rcancel">Cancel</button>
+      <div id="rotnote">+ turns clockwise · drag the crosshair to where the photo should pivot · blank corners are filled in by AI when you Apply</div>
+    </div>
+    <div id="satpanel">
+      <div id="adjgrid">
+        <b title="Double-click the slider to reset">Brightness</b><button data-adj="b" data-d="-5" title="5 darker">−5</button>
+        <input type="range" id="brange" min="-50" max="50" step="1" value="0" title="Double-click to reset">
+        <button data-adj="b" data-d="5" title="5 brighter">+5</button><input type="number" id="bnum" min="-100" max="100" step="1" value="0"><span></span>
+        <b title="Double-click the slider to reset">Contrast</b><button data-adj="c" data-d="-5" title="5 less contrast">−5</button>
+        <input type="range" id="crange" min="-50" max="50" step="1" value="0" title="Double-click to reset">
+        <button data-adj="c" data-d="5" title="5 more contrast">+5</button><input type="number" id="cnum" min="-100" max="100" step="1" value="0"><span></span>
+        <b class="satrow" title="Double-click the slider to reset">Saturation</b><button class="satrow" data-adj="s" data-d="-10" title="10% less">−10</button>
+        <input type="range" class="satrow" id="satrange" min="0" max="200" step="1" value="100" title="Double-click to reset">
+        <button class="satrow" data-adj="s" data-d="10" title="10% more">+10</button><input type="number" class="satrow" id="satnum" min="0" max="300" step="1" value="100"><span class="satrow">%</span>
+        <b class="satrow" style="color:#ff8a80">Red</b><button class="satrow" data-adj="r" data-d="-1" title="1% less red">−1</button>
+        <input type="range" class="satrow" id="rrange" min="-20" max="20" step="1" value="0" title="Double-click to reset">
+        <button class="satrow" data-adj="r" data-d="1" title="1% more red">+1</button><input type="number" class="satrow" id="rnum" min="-50" max="50" step="1" value="0"><span class="satrow">%</span>
+        <b class="satrow" style="color:#a5d6a7">Green</b><button class="satrow" data-adj="g" data-d="-1" title="1% less green">−1</button>
+        <input type="range" class="satrow" id="grange" min="-20" max="20" step="1" value="0" title="Double-click to reset">
+        <button class="satrow" data-adj="g" data-d="1" title="1% more green">+1</button><input type="number" class="satrow" id="gnum" min="-50" max="50" step="1" value="0"><span class="satrow">%</span>
+        <b class="satrow" style="color:#90caf9">Blue</b><button class="satrow" data-adj="u" data-d="-1" title="1% less blue">−1</button>
+        <input type="range" class="satrow" id="urange" min="-20" max="20" step="1" value="0" title="Double-click to reset">
+        <button class="satrow" data-adj="u" data-d="1" title="1% more blue">+1</button><input type="number" class="satrow" id="unum" min="-50" max="50" step="1" value="0"><span class="satrow">%</span>
+      </div>
+      <svg id="rgbsvg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+        <filter id="rgbf" color-interpolation-filters="sRGB"><feComponentTransfer>
+          <feFuncR id="fr" type="linear" slope="1"/><feFuncG id="fg" type="linear" slope="1"/><feFuncB id="fb" type="linear" slope="1"/>
+        </feComponentTransfer></filter>
+      </svg>
+      <div id="adjbtns"><button id="sreset" title="Put all the sliders back to how the photo is now">Reset all</button><button id="sapply" class="primary">Apply</button><button id="scancel">Cancel</button></div>
+      <div id="satnote">0 = as it is · Red/Green/Blue add or take away a touch of that colour · the picture changes live as you slide · double-click a slider to reset it · Enter applies</div>
+    </div>
+    <button id="close" title="Close (Esc)">×</button>
+    <button class="nav" id="prev" title="Previous (←)">‹</button>
+    <button class="nav" id="next" title="Next (→)">›</button>
+  </div>
+  <div id="vbar">
+    <span id="vname"></span>
+    <button id="zout" title="Zoom out (−)">−</button>
+    <span id="zoomlbl">100%</span>
+    <button id="zin" title="Zoom in (+)">+</button>
+    <button id="zfit" title="Fit to window (0)">Fit</button>
+    <button id="vcrop" title="Crop (C): draw a box, then click Crop">Crop</button>
+    <button id="vsat" title="Adjust (A): brightness, contrast and colour saturation sliders">Adjust</button>
+    <button id="vrot" title="Rotate (R): drag the crosshair to the centre of rotation">Rotate</button>
+    <button id="vspot" title="Spot remover (S): click a dot to blend it away">Spot remover</button>
+    <button id="vtoggle" title="Switch between the original and the edited copy (O)">Show original</button>
+    <span id="vhint">Scroll to zoom · drag to pan · double-click to zoom · right-click to edit</span>
+  </div>
+</div>
+
+<div id="dlg">
+  <div id="dlgbox">
+    <h2>Choose photo folder</h2>
+    <p>Pick the folder that holds your photos (sub-folders are included). Your originals are never changed.</p>
+    <div id="dlgrow">
+      <input id="dlgpath" type="text" spellcheck="false" placeholder="C:\\Users\\Admin\\Pictures\\Motorbikes">
+      <button id="dlgbrowse">Browse…</button>
+    </div>
+    <div id="dlgerr"></div>
+    <div id="recentwrap" style="display:none"><p>Recent folders</p><div id="recent"></div></div>
+    <div id="dlgbtns"><button id="dlgcancel">Cancel</button><button id="dlgok" class="primary">Open folder</button></div>
+  </div>
+</div>
+
+<div id="cdlg">
+  <div id="cbox">
+    <h2 id="ctitle"></h2>
+    <div id="ctext"></div>
+    <label id="ccheck"><input type="checkbox" id="ccb" checked> <span id="cchecktext"></span></label>
+    <div id="cbtns"><button id="cno">Cancel</button><button id="cyes">OK</button></div>
+  </div>
+</div>
+
+<div id="pdlg">
+  <div id="pbox">
+    <h2>Print</h2>
+    <div id="pbody">
+      <div id="pprev"><div id="psheet"><img id="pimg" alt=""></div></div>
+      <div id="popts">
+        <fieldset><legend>Print in</legend>
+          <label><input type="radio" name="pcol" value="col"> Colour</label>
+          <label><input type="radio" name="pcol" value="bw"> Black and white</label>
+        </fieldset>
+        <fieldset><legend>Page</legend>
+          <label><input type="radio" name="pori" value="auto" checked> Automatic (fits the photo)</label>
+          <label><input type="radio" name="pori" value="portrait"> Portrait</label>
+          <label><input type="radio" name="pori" value="landscape"> Landscape</label>
+        </fieldset>
+        <div id="pnote">The next window is the standard Windows print window: choose the printer, paper, copies and quality there (Preferences). The preview here is shown on an A4 page.</div>
+      </div>
+    </div>
+    <div id="pbtns"><button id="pcancel">Cancel</button><button id="pgo" class="primary">Print…</button></div>
+  </div>
+</div>
+
+<div id="adlg">
+  <div id="abox">
+    <h2>Tell me what you want…</h2>
+    <p>Describe the change you'd like made to this photo. AI (Gemini) will make a new version with your change and put it in place of the current picture. Your original is never changed, and you can flick between the two with <b>Show original / Show edited</b> (or the O key) to see the difference.</p>
+    <textarea id="aprompt" maxlength="2000" placeholder="For example: remove the signpost behind the riders · make the sky overcast · repair the torn corner · brighten the rider's face"></textarea>
+    <div id="ascope">
+      <label><input type="radio" name="ascope" value="all" checked> The whole picture</label>
+      <label><input type="radio" name="ascope" value="area"> Just an area I'll mark on the photo</label>
+      <div id="ascopenote">With “just an area”, only the box you draw is changed. Everything outside it stays your original pixels exactly, with all its grain and detail.</div>
+    </div>
+    <div id="arecent"></div>
+    <div id="abtns"><span id="ahint">Ctrl+Enter to go</span><button id="acancel">Cancel</button><button id="ago" class="primary">Make the change</button></div>
+  </div>
+</div>
+
+<div id="idlg">
+  <div id="ibox">
+    <h2>Identify…</h2>
+    <div id="isum"></div>
+    <table id="itbl"></table>
+    <div id="ibtns"><span id="ihint">Correct anything that's wrong and tick "Correct" on what you're sure of. When you change something and Save, the AI rethinks the rest using your corrections. Checked items are always kept.</span><button id="iclear" class="danger">Clear all</button><button id="iagain">Ask the AI again</button><button id="icancel">Close</button><button id="isave" class="primary">Save</button></div>
+  </div>
+</div>
+
+<div id="menu"></div>
+<div id="busy"><div id="busybox"><div id="busyspin"></div><div id="busytxt">Working…</div><div id="busytime"></div></div></div>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let photos = [], viewId = -1, menuId = -1, GEN = '', recent = [];
+let viewOrig = false;
+const thumbUrl = (p, orig) => `/thumb/${p.id}?${orig ? 'orig=1&' : ''}v=${p.ver}&g=${GEN}`;
+const imgUrl = (p, full, orig) => `/image/${p.id}?${full ? 'full=1&' : ''}${orig ? 'orig=1&' : ''}v=${p.ver}&g=${GEN}`;
+
+async function load(refresh){
+  busy(true, 'Reading photos…');
+  try{
+    const r = await fetch('/api/photos' + (refresh ? '?refresh=1' : ''));
+    const j = await r.json();
+    photos = j.photos; GEN = j.gen; recent = j.recent || [];
+    $('folder').textContent = j.folder;
+    const m = $('msg');
+    if (!j.folderExists){
+      m.style.display='block';
+      m.innerHTML = `<h2>Folder not found</h2><p>I looked for <code>${esc(j.folder)}</code> but it doesn't exist.</p>
+        <p>Start the app with the right folder, e.g.<br><code>python app.py "C:\\path\\to\\photos"</code></p>`;
+    } else if (!photos.length){
+      m.style.display='block';
+      m.innerHTML = `<h2>No photos found</h2><p>There are no image files in <code>${esc(j.folder)}</code>.</p>`;
+    } else m.style.display='none';
+    render();
+  }catch(e){ toast('Could not reach the app: ' + e.message); }
+  busy(false);
+}
+$('reload').onclick = () => load(true);
+try{ if (localStorage.getItem('showorig') === '0') $('showorigcb').checked = false; }catch(e){}
+$('showorigcb').addEventListener('change', () => { try{ localStorage.setItem('showorig', $('showorigcb').checked ? '1' : '0'); }catch(e){} render(); });
+$('search').addEventListener('input', render);
+$('filter').addEventListener('change', render);
+const esc = s => s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function render(){
+  const q = $('search').value.trim().toLowerCase(), f = $('filter').value;
+  const g = $('grid'); g.innerHTML = '';
+  let shown = 0;
+  photos.forEach(p => {
+    if (q && !p.name.toLowerCase().includes(q)) return;
+    if (f==='bw' && !p.isBW) return;
+    if (f==='col' && p.isBW) return;
+    shown++;
+    const d = document.createElement('div');
+    d.className = 'card' + (p.edited ? ' edited' : '');
+    const shownName = p.edited && p.savedName ? p.savedName : p.name;     // edited copies are called <name>_Edited.<ext>
+    d.innerHTML = `<img loading="lazy" src="${thumbUrl(p)}" alt=""><div class="cap"><span title="${esc(shownName)}">${esc(shownName)}</span><span class="tag ${p.isBW?'bw':'col'}">${p.isBW?'B&amp;W':'Colour'}</span></div>`;
+    d.onclick = () => openViewer(p.id);
+    d.oncontextmenu = e => { e.preventDefault(); showMenu(e.clientX, e.clientY, p.id); };
+    if (p.edited && $('showorigcb').checked){          // the untouched original first, then its edited copy beside it
+      const o = document.createElement('div');
+      o.className = 'card orig';
+      o.innerHTML = `<img loading="lazy" src="${thumbUrl(p, true)}" alt=""><div class="cap"><span title="${esc(p.name)}">${esc(p.name)}</span><span class="tag ${p.isBW?'bw':'col'}">Original</span></div>`;
+      o.onclick = () => openViewer(p.id, false, true);
+      o.oncontextmenu = e => { e.preventDefault(); toast('This is the untouched original. Right-click the edited copy beside it to make changes.'); };
+      g.appendChild(o);
+    }
+    g.appendChild(d);
+  });
+  $('count').textContent = photos.length ? `${shown} of ${photos.length} photos` : '';
+}
+
+/* viewer with zoom + pan */
+const Z = {s:1, x:0, y:0, fw:0, fh:0, ar:0, full:false, loading:false};
+let drag = null, viewTok = 0;
+const stage = $('stage'), vimg = $('vimg');
+const MAXZ = 24;
+const HINT = 'Scroll to zoom · drag to pan · double-click to zoom · right-click to edit';
+let spotOn = false, spotD = 5, spotBusy = false;               // spot remover on/off, reticle diameter (screen px), waiting for the app
+const SPOT_HINT = () => `Spot remover: click a dot to blend it away · [ ] change size (${spotD}px) · scroll to zoom · drag to pan · Ctrl+Z undo · S to switch off`;
+const hint = () => spotOn ? SPOT_HINT() : HINT;
+function stageSize(){ return [stage.clientWidth, stage.clientHeight]; }
+let cropMode = 'crop', areaPrompt = '', cropOn = false, cropRect = null, cropDims = {w: 0, h: 0}, cropDrag = null;     // crop mode: box as fractions of the picture
+let rotOn = false, rotAngle = 0, rotPivot = {u: .5, v: .5};       // rotate mode: angle (deg, + = clockwise) and pivot as a fraction of the picture
+function pivotPos(){ return [Z.x + rotPivot.u * Z.fw * Z.s, Z.y + rotPivot.v * Z.fh * Z.s]; }
+function apply(){
+  let t = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;
+  if (rotOn){                                          // live preview: spin the picture about the crosshair
+    const P = pivotPos(), xh = $('xhair');
+    if (rotAngle) t = `translate(${P[0]}px,${P[1]}px) rotate(${rotAngle}deg) translate(${-P[0]}px,${-P[1]}px) ` + t;
+    xh.style.left = P[0] + 'px'; xh.style.top = P[1] + 'px';
+  }
+  vimg.style.transform = t;
+  if (cropOn) placeCrop();
+  $('zoomlbl').textContent = Math.round(Z.s*100) + '%';
+  stage.classList.toggle('zoomed', Z.s > 1.001);
+}
+function clampPan(){
+  const [sw, sh] = stageSize(), w = Z.fw*Z.s, h = Z.fh*Z.s;
+  Z.x = w <= sw ? (sw-w)/2 : Math.min(0, Math.max(sw-w, Z.x));
+  Z.y = h <= sh ? (sh-h)/2 : Math.min(0, Math.max(sh-h, Z.y));
+}
+/* fit the picture inside the window using only its shape (aspect ratio), so the instant
+   thumbnail and the full picture lay out identically */
+function layout(nw, nh){
+  if (!nw || !nh) return false;
+  let [sw, sh] = stageSize();
+  if (sw < 60 || sh < 60){ sw = innerWidth; sh = innerHeight - 50; }       // never lay out into a zero-size box
+  const f = Math.max(0.01, Math.min((sw-24)/nw, (sh-24)/nh));
+  Z.ar = nw/nh; Z.fw = nw*f; Z.fh = nh*f;
+  vimg.style.width = Z.fw+'px'; vimg.style.height = Z.fh+'px';
+  Z.s = 1; clampPan(); apply();
+  return true;
+}
+function zoomAt(factor, cx, cy){
+  const ns = Math.min(MAXZ, Math.max(1, Z.s*factor)), r = ns/Z.s;
+  Z.x = cx - (cx - Z.x)*r; Z.y = cy - (cy - Z.y)*r; Z.s = ns;
+  clampPan(); apply(); maybeFull();
+}
+function zoomCentre(f){ const [sw, sh] = stageSize(); zoomAt(f, sw/2, sh/2); }
+function fitView(){ Z.s = 1; clampPan(); apply(); }
+function setHint(t){ $('vhint').textContent = t; }
+function maybeFull(){                    // swap in the full-resolution file once zoomed in
+  if (Z.s < 1.5 || Z.full || Z.loading || viewId < 0) return;
+  Z.loading = true; setHint('Loading full resolution…');
+  const id = viewId, tok = viewTok, t = new Image();
+  t.onload = () => {
+    setHint(hint());
+    if (tok !== viewTok) return;
+    vimg.onload = null; vimg.src = t.src; Z.full = true; Z.loading = false;
+  };
+  t.onerror = () => { Z.loading = false; setHint(hint()); };
+  t.src = imgUrl(photos[id], true, viewOrig);
+}
+function vmsg(text, isErr){ const m = $('vmsg'); m.textContent = text || ''; m.className = isErr ? 'err' : ''; m.style.display = text ? 'block' : 'none'; }
+async function explain(url){                  // turn a failed image load into a readable message
+  try{ const r = await fetch(url); if (!r.ok) return `the app answered "${r.status}"`; return 'the picture could not be decoded'; }
+  catch(e){ return 'the app could not be reached - is the black window still open?'; }
+}
+function openViewer(id, keep, orig){
+  const prev = (keep && viewId === id) ? {s:Z.s, x:Z.x, y:Z.y} : null;
+  viewId = id; const p = photos[id], tok = ++viewTok;
+  viewOrig = !!orig && p.edited;
+  $('vspot').disabled = viewOrig; if (viewOrig) setSpot(false);
+  $('vrot').disabled = viewOrig; if (viewOrig || !keep) setRot(false);
+  $('vcrop').disabled = viewOrig; if (viewOrig || !keep) setCrop(false);
+  $('vsat').disabled = viewOrig; if (viewOrig || !keep) setSat(false);
+  const tg = $('vtoggle'); tg.style.display = p.edited ? 'inline-block' : 'none'; tg.textContent = viewOrig ? 'Show edited' : 'Show original';
+  Z.full = false; Z.loading = false; Z.fw = 0; Z.ar = 0; setHint(hint());
+  $('vname').textContent = (p.edited && !viewOrig && p.savedName ? p.savedName : p.name) + (viewOrig ? '  (original)' : p.edited ? '  (edited)' : '') + (p.isBW ? '  (B&W)' : '  (Colour)');
+  $('viewer').style.display = 'flex';
+  vmsg('Loading…');
+  vimg.onload = null;
+  vimg.style.visibility = 'hidden';
+
+  // 1) show the thumbnail straight away (the browser already has it from the grid)
+  const th = new Image();
+  th.onload = () => {
+    if (tok !== viewTok || Z.fw) return;
+    if (layout(th.naturalWidth, th.naturalHeight)){ vimg.src = th.src; vimg.style.visibility = 'visible'; }
+  };
+  th.src = thumbUrl(p, viewOrig);
+
+  // 2) fetch the large version and swap it in
+  const big = new Image();
+  big.onload = () => {
+    if (tok !== viewTok) return;
+    const needLayout = !Z.fw || Math.abs(Z.ar - big.naturalWidth/big.naturalHeight) > 0.01;
+    const z = {s:Z.s, x:Z.x, y:Z.y};
+    if (needLayout) layout(big.naturalWidth, big.naturalHeight);
+    vimg.src = big.src; vimg.style.visibility = 'visible'; vmsg('');
+    if (!needLayout){ Z.s = z.s; Z.x = z.x; Z.y = z.y; clampPan(); apply(); }
+    if (prev && prev.s > 1){ Z.s = prev.s; Z.x = prev.x; Z.y = prev.y; clampPan(); apply(); maybeFull(); }
+    // warm the neighbours so next/previous opens instantly
+    [1, -1].forEach(d => { const n = photos[(id + d + photos.length) % photos.length]; if (n && n.id !== id) new Image().src = imgUrl(n, false, false); });
+  };
+  big.onerror = async () => {
+    if (tok !== viewTok) return;
+    const why = await explain(big.src);
+    if (tok !== viewTok) return;
+    vmsg(`Sorry - this photo couldn't be shown: ${why}.`, true);
+  };
+  big.src = imgUrl(p, false, viewOrig);
+}
+$('vtoggle').onclick = () => { if (viewId >= 0) openViewer(viewId, true, !viewOrig); };
+function step(d){ if (viewId<0) return; openViewer((viewId + d + photos.length) % photos.length); }
+$('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+function closeViewer(){ setSpot(false); setRot(false); setCrop(false); setSat(false); $('viewer').style.display='none'; viewId=-1; viewTok++; drag=null; }
+function placeCrop(){
+  const bx = $('cropbox');
+  if (!cropRect){ bx.style.display = 'none'; $('cropgo').disabled = true; $('cropinfo').textContent = 'Draw a box on the photo'; return; }
+  const W = Z.fw * Z.s, H = Z.fh * Z.s, r = cropRect;
+  bx.style.display = 'block';
+  bx.style.left = (Z.x + r.u0 * W) + 'px'; bx.style.top = (Z.y + r.v0 * H) + 'px';
+  bx.style.width = ((r.u1 - r.u0) * W) + 'px'; bx.style.height = ((r.v1 - r.v0) * H) + 'px';
+  $('cropgo').disabled = false;
+  $('cropinfo').textContent = cropDims.w ? `${Math.round((r.u1 - r.u0) * cropDims.w)} × ${Math.round((r.v1 - r.v0) * cropDims.h)} px` : 'Crop box set';
+}
+function cropUV(e){
+  const b = stage.getBoundingClientRect(), cl = v => Math.max(0, Math.min(1, v));
+  return [cl((e.clientX - b.left - Z.x) / (Z.fw * Z.s)), cl((e.clientY - b.top - Z.y) / (Z.fh * Z.s))];
+}
+function cropStart(e, mode, h){                    // mode: new box | move it | resize by handle h
+  const [u, v] = cropUV(e);
+  cropDrag = {mode, h, u, v, start: cropRect ? {...cropRect} : null, sx: e.clientX, sy: e.clientY, moved: false};
+  stage.setPointerCapture(e.pointerId);
+}
+function cropMove(e){
+  const d = cropDrag, [u, v] = cropUV(e);
+  if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 3) d.moved = true;
+  const minU = 8 / (Z.fw * Z.s), minV = 8 / (Z.fh * Z.s);
+  if (d.mode === 'new'){
+    if (!d.moved) return;
+    cropRect = {u0: Math.min(d.u, u), v0: Math.min(d.v, v), u1: Math.max(d.u, u), v1: Math.max(d.v, v)};
+  } else if (d.mode === 'move'){
+    const s = d.start, du = u - d.u, dv = v - d.v, w = s.u1 - s.u0, hh = s.v1 - s.v0;
+    const u0 = Math.max(0, Math.min(1 - w, s.u0 + du)), v0 = Math.max(0, Math.min(1 - hh, s.v0 + dv));
+    cropRect = {u0, v0, u1: u0 + w, v1: v0 + hh};
+  } else {
+    const r = {...d.start};
+    if (d.h.includes('n')) r.v0 = Math.min(v, r.v1 - minV);
+    if (d.h.includes('s')) r.v1 = Math.max(v, r.v0 + minV);
+    if (d.h.includes('w')) r.u0 = Math.min(u, r.u1 - minU);
+    if (d.h.includes('e')) r.u1 = Math.max(u, r.u0 + minU);
+    cropRect = r;
+  }
+  placeCrop();
+}
+function cropEnd(){
+  if (!cropDrag) return;
+  const d = cropDrag; cropDrag = null;
+  if (d.mode === 'new' && !d.moved) { /* a plain click: keep any existing box */ }
+  if (cropRect && ((cropRect.u1 - cropRect.u0) * Z.fw * Z.s < 8 || (cropRect.v1 - cropRect.v0) * Z.fh * Z.s < 8)) cropRect = d.start;
+  placeCrop();
+}
+const CROP_NOTE = 'Drag on the photo to draw a box · drag its edges or corners to adjust, or drag inside it to move · Shift+drag to pan · Enter crops';
+async function setCrop(on, mode){
+  if (on && (viewId < 0 || viewOrig)){ if (viewOrig) toast('Switch to the edited copy first - originals are never changed.'); return; }
+  if (on && cropOn && mode && mode !== cropMode) await setCrop(false);
+  if (on === cropOn) return;
+  if (on){ setSpot(false); setRot(false); setSat(false); }
+  cropMode = on && mode === 'area' ? 'area' : 'crop';
+  cropOn = on; cropRect = null; cropDrag = null; cropDims = {w: 0, h: 0};
+  const ar = cropMode === 'area';
+  $('croptitle').textContent = ar ? 'Change just this area' : 'Crop';
+  $('cropgo').textContent = ar ? 'Make the change' : 'Crop';
+  $('cropall').style.display = ar ? 'none' : '';
+  $('cropnote').textContent = ar
+    ? `Request: “${areaPrompt.length > 140 ? areaPrompt.slice(0, 140) + '…' : areaPrompt}”  ·  Draw a box around the part to change (a little generous is best) · only inside the box is changed · Enter goes`
+    : CROP_NOTE;
+  $('vcrop').classList.toggle('on', on && !ar); stage.classList.toggle('crop', on);
+  $('croppanel').style.display = on ? 'flex' : 'none';
+  if (!on) $('cropbox').style.display = 'none';
+  apply();
+  if (on){                                          // the real pixel size, so the box can show "1234 x 856 px"
+    try{ const id = viewId, j = await (await fetch(`/api/photos/${id}/size`)).json(); if (cropOn && viewId === id){ cropDims = j; placeCrop(); } }catch(e){}
+  }
+}
+async function applyCrop(ow){
+  if (!cropOn || !cropRect || viewId < 0) return;
+  const id = viewId, r = cropRect;
+  busy(true, 'Cropping…');
+  try{
+    const res = await fetch(`/api/photos/${id}/crop` + (ow ? '?overwrite=1' : ''), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({x0: r.u0, y0: r.v0, x1: r.u1, y1: r.v1})});
+    const j = await res.json();
+    if (res.status === 409 && j.needsConfirm){
+      busy(false);
+      const ok = await confirmBox({title:'A file with that name already exists', text:j.message, yes:'Replace it', danger:true});
+      if (ok) return applyCrop(true);
+      return;
+    }
+    if (!j.ok) toast(j.message, 9000);
+    else { photos[id] = j.photo; render(); await setCrop(false); if (viewId === id) openViewer(id, false); toast(j.message, 8000); }
+  }catch(e){ toast('Sorry, that failed: ' + e.message, 9000); }
+  busy(false);
+}
+$('vcrop').onclick = () => setCrop(!cropOn || cropMode === 'area', 'crop');
+$('cropgo').onclick = () => cropMode === 'area' ? runCustom(false, true) : applyCrop(); $('cropcancel').onclick = () => setCrop(false);
+$('cropall').onclick = () => { cropRect = {u0: 0, v0: 0, u1: 1, v1: 1}; placeCrop(); };
+['pointerdown','dblclick','wheel'].forEach(t => $('croppanel').addEventListener(t, e => e.stopPropagation(), {passive: true}));
+$('cropbox').addEventListener('pointerdown', e => {
+  if (e.button !== 0) return; e.stopPropagation(); e.preventDefault();
+  const hnd = e.target.dataset && e.target.dataset.h;
+  cropStart(e, hnd ? 'resize' : 'move', hnd);
+});
+stage.addEventListener('pointermove', e => { if (cropDrag) cropMove(e); });
+stage.addEventListener('pointerup', cropEnd); stage.addEventListener('pointercancel', cropEnd);
+const ADJ0 = {b: 0, c: 0, s: 100, r: 0, g: 0, u: 0};
+let satOn = false, adj = {...ADJ0};
+const ADJ = {b: {min: -100, max: 100, rmin: -50, rmax: 50, def: 0, range: 'brange', num: 'bnum'},
+             c: {min: -100, max: 100, rmin: -50, rmax: 50, def: 0, range: 'crange', num: 'cnum'},
+             s: {min: 0, max: 300, rmin: 0, rmax: 200, def: 100, range: 'satrange', num: 'satnum'},
+             r: {min: -50, max: 50, rmin: -20, rmax: 20, def: 0, range: 'rrange', num: 'rnum', colour: true},
+             g: {min: -50, max: 50, rmin: -20, rmax: 20, def: 0, range: 'grange', num: 'gnum', colour: true},
+             u: {min: -50, max: 50, rmin: -20, rmax: 20, def: 0, range: 'urange', num: 'unum', colour: true}};
+function adjBW(){ return viewId >= 0 && photos[viewId].isBW; }
+function setSat(on){
+  if (on && (viewId < 0 || viewOrig)){
+    if (viewOrig) toast('Switch to the edited copy first - originals are never changed.');
+    return;
+  }
+  if (on === satOn) return;
+  if (on){ setSpot(false); setRot(false); setCrop(false); }
+  satOn = on; adj = {...ADJ0};
+  const bw = adjBW();
+  document.querySelectorAll('#satpanel .satrow').forEach(el => el.classList.toggle('off', bw));
+  for (const id of ['satrange','rrange','grange','urange']) $(id).title = bw ? 'Black and white photo - no colour to adjust (use Colourise first)' : 'Double-click to reset';
+  syncSat();
+  $('vsat').classList.toggle('on', on);
+  $('satpanel').style.display = on ? 'flex' : 'none';
+}
+function adjChanged(){ return Object.keys(ADJ0).some(k => adj[k] !== ADJ0[k]); }
+function syncSat(){
+  for (const k in ADJ){ const d = ADJ[k]; $(d.num).value = adj[k]; $(d.range).value = Math.max(d.rmin, Math.min(d.rmax, adj[k])); }
+  const f = [];
+  if (satOn){
+    if (adj.b) f.push(`brightness(${1 + adj.b / 100})`);
+    if (adj.c) f.push(`contrast(${1 + adj.c / 100})`);
+    if (adj.s !== 100) f.push(`saturate(${adj.s / 100})`);
+    if (adj.r || adj.g || adj.u){
+      $('fr').setAttribute('slope', 1 + adj.r / 100); $('fg').setAttribute('slope', 1 + adj.g / 100); $('fb').setAttribute('slope', 1 + adj.u / 100);
+      f.push('url(#rgbf)');
+    }
+  }
+  vimg.style.filter = f.join(' ');
+}
+function setAdj(k, v){
+  const d = ADJ[k]; v = parseFloat(v); if (!isFinite(v)) v = d.def;
+  if ((k === 's' || d.colour) && adjBW()) v = d.def;
+  adj[k] = Math.max(d.min, Math.min(d.max, Math.round(v))); syncSat();
+}
+function setSatPct(v){ setAdj('s', v); }
+async function applySat(ow){
+  if (!satOn || viewId < 0) return;
+  if (!adjChanged()){ toast('Move a slider first.'); return; }
+  const id = viewId;
+  busy(true, 'Adjusting the photo…');
+  try{
+    const r = await fetch(`/api/photos/${id}/adjust` + (ow ? '?overwrite=1' : ''), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({brightness: adj.b, contrast: adj.c, saturation: adj.s, red: adj.r, green: adj.g, blue: adj.u})});
+    const j = await r.json();
+    if (r.status === 409 && j.needsConfirm){
+      busy(false);
+      const ok = await confirmBox({title:'A file with that name already exists', text:j.message, yes:'Replace it', danger:true});
+      if (ok) return applySat(true);
+      return;
+    }
+    if (!j.ok) toast(j.message, 9000);
+    else { photos[id] = j.photo; render(); setSat(false); if (viewId === id) openViewer(id, true); toast(j.message, 8000); }
+  }catch(e){ toast('Sorry, that failed: ' + e.message, 9000); }
+  busy(false);
+}
+$('vsat').onclick = () => setSat(!satOn);
+for (const k in ADJ){
+  const d = ADJ[k];
+  $(d.range).addEventListener('input', e => setAdj(k, e.target.value));
+  $(d.range).addEventListener('dblclick', () => setAdj(k, d.def));
+  $(d.num).addEventListener('change', e => setAdj(k, e.target.value));
+}
+document.querySelectorAll('#satpanel button[data-adj]').forEach(bt => bt.onclick = () => setAdj(bt.dataset.adj, adj[bt.dataset.adj] + parseFloat(bt.dataset.d)));
+$('sreset').onclick = () => { adj = {...ADJ0}; syncSat(); }; $('scancel').onclick = () => setSat(false); $('sapply').onclick = () => applySat();
+['pointerdown','dblclick','wheel'].forEach(t => $('satpanel').addEventListener(t, e => e.stopPropagation(), {passive: true}));
+function setRot(on){
+  if (on && (viewId < 0 || viewOrig)){ if (viewOrig) toast('Switch to the edited copy first - originals are never changed.'); return; }
+  if (on){ setSpot(false); setCrop(false); setSat(false); }
+  if (on === rotOn) return;
+  rotOn = on; rotAngle = 0; rotPivot = {u: .5, v: .5};
+  $('vrot').classList.toggle('on', on);
+  $('rotpanel').style.display = on ? 'flex' : 'none'; $('xhair').style.display = on ? 'block' : 'none';
+  syncAngle(); apply();
+}
+function syncAngle(){ $('rotnum').value = (Math.round(rotAngle * 10) / 10).toString(); $('rotrange').value = rotAngle; }
+function setAngle(v){
+  v = parseFloat(v); if (!isFinite(v)) v = 0;
+  rotAngle = Math.max(-180, Math.min(180, Math.round(v * 10) / 10));
+  syncAngle(); apply();
+}
+async function applyRotate(ow){
+  if (!rotOn || viewId < 0) return;
+  if (Math.abs(rotAngle) < 0.05){ toast('Set an angle first.'); return; }
+  const id = viewId, body = {x: rotPivot.u, y: rotPivot.v, angle: rotAngle};
+  busy(true, 'Rotating… and filling the blank corners with AI (this can take a minute)');
+  try{
+    const r = await fetch(`/api/photos/${id}/rotate` + (ow ? '?overwrite=1' : ''), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const j = await r.json();
+    if (r.status === 409 && j.needsConfirm){
+      busy(false);
+      const ok = await confirmBox({title:'A file with that name already exists', text:j.message, yes:'Replace it', danger:true});
+      if (ok) return applyRotate(true);
+      return;
+    }
+    if (!j.ok) toast(j.message, 9000);
+    else { photos[id] = j.photo; render(); setRot(false); if (viewId === id) openViewer(id, true); toast(j.message, 10000); }
+  }catch(e){ toast('Sorry, that failed: ' + e.message, 9000); }
+  busy(false);
+}
+$('vrot').onclick = () => setRot(!rotOn);
+$('rotrange').addEventListener('input', e => setAngle(e.target.value));
+$('rotnum').addEventListener('change', e => setAngle(e.target.value));
+$('rm1').onclick = () => setAngle(rotAngle - 1); $('rm01').onclick = () => setAngle(rotAngle - 0.1);
+$('rp01').onclick = () => setAngle(rotAngle + 0.1); $('rp1').onclick = () => setAngle(rotAngle + 1);
+$('rreset').onclick = () => setAngle(0); $('rcancel').onclick = () => setRot(false); $('rapply').onclick = () => applyRotate();
+['pointerdown','dblclick','wheel'].forEach(t => $('rotpanel').addEventListener(t, e => e.stopPropagation(), {passive: true}));
+(function(){                                                      // drag the crosshair anywhere on the screen
+  const xh = $('xhair'); let on = false;
+  const move = e => {
+    const b = stage.getBoundingClientRect();
+    const sx = Math.max(0, Math.min(b.width, e.clientX - b.left)), sy = Math.max(0, Math.min(b.height, e.clientY - b.top));
+    rotPivot = {u: (sx - Z.x) / (Z.fw * Z.s), v: (sy - Z.y) / (Z.fh * Z.s)}; apply();
+  };
+  xh.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); on = true; xh.setPointerCapture(e.pointerId); });
+  xh.addEventListener('pointermove', e => { if (on) move(e); });
+  const end = () => { on = false; };
+  xh.addEventListener('pointerup', end); xh.addEventListener('pointercancel', end);
+  xh.addEventListener('dblclick', e => { e.stopPropagation(); rotPivot = {u: .5, v: .5}; apply(); });       // double-click: back to the centre
+})();
+function setSpot(on){
+  if (on && (viewId < 0 || viewOrig)){ if (viewOrig) toast('Switch to the edited copy first - originals are never changed.'); return; }
+  if (on){ setRot(false); setCrop(false); setSat(false); }
+  spotOn = on; $('vspot').classList.toggle('on', on); $('stage').classList.toggle('spot', on);
+  $('reticle').style.display = 'none'; setHint(hint());
+}
+function placeReticle(e){
+  const r = $('reticle');
+  if (!spotOn || e.target.closest('button')){ r.style.display = 'none'; return; }
+  const b = stage.getBoundingClientRect();
+  r.style.width = r.style.height = spotD + 'px';
+  r.style.left = (e.clientX - b.left) + 'px'; r.style.top = (e.clientY - b.top) + 'px';
+  r.style.display = 'block'; r.classList.toggle('wait', spotBusy);
+}
+const spotQueue = [];
+function removeSpot(e){                // clicks made while the app is still busy are queued, not lost
+  if (viewId < 0) return;
+  const rc = vimg.getBoundingClientRect();
+  if (e.clientX < rc.left || e.clientX > rc.right || e.clientY < rc.top || e.clientY > rc.bottom) return;
+  spotQueue.push({id: viewId, body: {x: (e.clientX - rc.left) / rc.width, y: (e.clientY - rc.top) / rc.height, r: (spotD / 2) / rc.width}});
+  if (!spotBusy) runSpotQueue();
+}
+async function runSpotQueue(){
+  spotBusy = true; $('reticle').classList.add('wait');
+  try{
+    while (spotQueue.length){
+      const {id, body} = spotQueue.shift();
+      const send = async ow => fetch(`/api/photos/${id}/spot` + (ow ? '?overwrite=1' : ''), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+      let r = await send(false), j = await r.json();
+      if (r.status === 409 && j.needsConfirm){
+        const ok = await confirmBox({title:'A file with that name already exists', text:j.message, yes:'Replace it', danger:true});
+        if (!ok){ spotQueue.length = 0; break; }
+        r = await send(true); j = await r.json();
+      }
+      if (!j.ok){ toast(j.message, 8000); spotQueue.length = 0; break; }
+      photos[id] = j.photo; render();
+      if (viewId === id && !spotQueue.length) await refreshViewImage();     // refresh the picture once the queue is empty
+      toast(spotQueue.length ? `Spot removed (${spotQueue.length} more…)` : j.message, 2500);
+    }
+  }catch(err){ spotQueue.length = 0; toast('Sorry, that failed: ' + err.message, 8000); }
+  finally{ spotBusy = false; $('reticle').classList.remove('wait'); }
+}
+function refreshViewImage(){          // swap in the edited picture without resetting zoom or position
+  return new Promise(res => {
+    const p = photos[viewId], tok = viewTok, t = new Image();
+    t.onload = () => { if (tok === viewTok) vimg.src = t.src; res(); };
+    t.onerror = () => res();
+    t.src = imgUrl(p, Z.full, false);
+  });
+}
+$('vspot').onclick = () => setSpot(!spotOn);
+$('close').onclick = closeViewer;
+$('zin').onclick = () => zoomCentre(1.4); $('zout').onclick = () => zoomCentre(1/1.4); $('zfit').onclick = fitView;
+vimg.oncontextmenu = e => { e.preventDefault(); if (viewOrig) toast('This is the untouched original. Switch to the edited copy to make changes.'); else showMenu(e.clientX, e.clientY, viewId); };
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = stage.getBoundingClientRect(), dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+  zoomAt(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX - r.left, e.clientY - r.top);
+}, {passive:false});
+stage.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.target.closest('button')) return;
+  if (cropOn && !e.shiftKey){ cropStart(e, 'new'); return; }
+  drag = {x:e.clientX, y:e.clientY, ox:Z.x, oy:Z.y, moved:false};
+  stage.setPointerCapture(e.pointerId); stage.classList.add('grabbing');
+});
+stage.addEventListener('pointermove', e => {
+  placeReticle(e);
+  if (!drag) return;
+  if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+  if (spotOn && !drag.moved) return;                 // in spot mode a small wobble is still a click, not a pan
+  Z.x = drag.ox + e.clientX - drag.x; Z.y = drag.oy + e.clientY - drag.y; clampPan(); apply();
+});
+stage.addEventListener('pointerleave', () => { $('reticle').style.display = 'none'; });
+const endDrag = () => { drag = null; stage.classList.remove('grabbing'); };
+stage.addEventListener('pointerup', e => {
+  const wasClick = spotOn && drag && !drag.moved && e.button === 0 && !e.target.closest('button');
+  endDrag();
+  if (wasClick) removeSpot(e);
+});
+stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('dblclick', e => {
+  if (e.target.closest('button') || spotOn) return;
+  const r = stage.getBoundingClientRect();
+  if (Z.s > 1.001) fitView(); else zoomAt(3, e.clientX - r.left, e.clientY - r.top);
+});
+addEventListener('resize', () => {
+  if ($('viewer').style.display !== 'flex' || !Z.ar) return;
+  const s = Z.s; layout(Z.ar*1000, 1000); if (s > 1){ Z.s = s; clampPan(); apply(); }
+});
+document.addEventListener('keydown', e => {
+  if ($('dlg').style.display === 'flex'){ if (e.key === 'Escape') closeDlg(); return; }
+  if ($('viewer').style.display !== 'flex') return;
+  if (e.target && e.target.tagName === 'TEXTAREA') return;    // typing a request: no shortcuts
+  if (e.target && e.target.tagName === 'INPUT'){          // typing an angle
+    if (e.key === 'Enter'){ e.preventDefault(); e.target.blur(); applyRotate(); }
+    else if (e.key === 'Escape') setRot(false);
+    return;
+  }
+  if (cropOn && e.key === 'Enter'){ e.preventDefault(); if (cropMode === 'area') runCustom(false, true); else applyCrop(); return; }
+  if (e.key === 'Escape' && cropOn){ setCrop(false); return; }
+  if (e.key === 'c' || e.key === 'C'){ if (!e.ctrlKey && !e.metaKey){ setCrop(!cropOn || cropMode === 'area', 'crop'); return; } }
+  if (rotOn && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){ e.preventDefault(); setAngle(rotAngle + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 1 : 0.1)); return; }
+  if (rotOn && e.key === 'Enter'){ e.preventDefault(); applyRotate(); return; }
+  if (satOn && e.key === 'Enter'){ e.preventDefault(); applySat(); return; }
+  if (e.key === 'Escape'){ if (satOn) setSat(false); else if (rotOn) setRot(false); else closeViewer(); }
+  else if (e.key === 'r' || e.key === 'R') setRot(!rotOn);
+  else if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey){ if (!$('vsat').disabled) setSat(!satOn); }
+  else if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === '+' || e.key === '=') zoomCentre(1.4);
+  else if (e.key === '-' || e.key === '_') zoomCentre(1/1.4);
+  else if (e.key === '0') fitView();
+  else if (e.key === 's' || e.key === 'S') setSpot(!spotOn);
+  else if (e.key === '[' || e.key === ']'){ spotD = Math.max(3, Math.min(40, spotD + (e.key === ']' ? 1 : -1))); $('reticle').style.width = $('reticle').style.height = spotD + 'px'; if (spotOn) setHint(hint()); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')){ e.preventDefault(); if (photos[viewId] && photos[viewId].canUndo && !spotBusy) act('undo', viewId); }
+  else if ((e.key === 'o' || e.key === 'O') && $('vtoggle').style.display !== 'none') $('vtoggle').click();
+});
+
+/* change folder */
+function openDlg(){
+  $('dlgpath').value = $('folder').textContent || ''; $('dlgerr').textContent = '';
+  const rw = $('recentwrap'), box = $('recent'); box.innerHTML = '';
+  rw.style.display = recent.length ? 'block' : 'none';
+  recent.forEach(r => { const d = document.createElement('div'); d.textContent = r; d.onclick = () => { $('dlgpath').value = r; submitFolder(); }; box.appendChild(d); });
+  $('dlg').style.display = 'flex'; $('dlgpath').focus(); $('dlgpath').select();
+}
+function closeDlg(){ $('dlg').style.display = 'none'; }
+async function submitFolder(){
+  const path = $('dlgpath').value.trim();
+  if (!path){ $('dlgerr').textContent = 'Please choose or type a folder.'; return; }
+  busy(true, 'Checking folder…');
+  try{
+    const chk = await (await fetch('/api/folder', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path, check:true})})).json();
+    if (!chk.ok){ busy(false); $('dlgerr').textContent = chk.message; return; }
+    busy(false);
+    busy(true, 'Reading photos…');
+    const r = await fetch('/api/folder', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path})});
+    const j = await r.json();
+    if (!j.ok){ busy(false); $('dlgerr').textContent = j.message; return; }
+    closeDlg(); closeViewer(); $('search').value = ''; $('filter').value = 'all';
+    await load(false); toast(j.message, 6000);
+  }catch(e){ busy(false); $('dlgerr').textContent = 'Could not reach the app: ' + e.message; }
+}
+$('chfolder').onclick = openDlg;
+$('dlgcancel').onclick = closeDlg; $('dlgok').onclick = submitFolder;
+$('dlgpath').addEventListener('keydown', e => { if (e.key === 'Enter') submitFolder(); });
+$('dlgbrowse').onclick = async () => {
+  $('dlgerr').textContent = '';
+  const b = $('dlgbrowse'); b.disabled = true; b.textContent = 'Waiting for window…';
+  try{
+    const j = await (await fetch('/api/folder/browse', {method:'POST'})).json();
+    if (!j.ok) $('dlgerr').textContent = j.message;
+    else if (j.path) $('dlgpath').value = j.path;
+  }catch(e){ $('dlgerr').textContent = 'Could not open the folder window: ' + e.message; }
+  b.disabled = false; b.textContent = 'Browse…';
+};
+addEventListener('error', e => toast('Something went wrong in the page: ' + e.message, 9000));
+
+/* confirmation window (used for Delete) */
+function confirmBox({title, text, yes='OK', danger=false, checkbox=null}){
+  return new Promise(res => {
+    $('ctitle').textContent = title; $('ctext').textContent = text;
+    const cc = $('ccheck'); cc.style.display = checkbox ? 'block' : 'none';
+    if (checkbox){ $('cchecktext').textContent = checkbox; $('ccb').checked = true; }
+    const y = $('cyes'); y.textContent = yes; y.className = danger ? 'danger' : 'primary';
+    $('cdlg').style.display = 'flex'; $('cno').focus();                      // Cancel is the default button
+    const done = v => { $('cdlg').style.display = 'none'; y.onclick = $('cno').onclick = null; document.removeEventListener('keydown', k, true); res(v); };
+    const k = e => { if (e.key === 'Escape'){ e.stopPropagation(); done(null); } };
+    document.addEventListener('keydown', k, true);
+    y.onclick = () => done({checked: $('ccb').checked}); $('cno').onclick = () => done(null);
+  });
+}
+async function deletePhoto(id){          // deletes the EDITED copy only; originals can't be deleted from the app
+  const p = photos[id];
+  if (!p.edited) return;
+  const nm = p.savedName || 'the edited copy';
+  const r = await confirmBox({
+    title: 'Delete the edited version?',
+    text: `"${nm}" will be moved to the Recycle Bin (you can restore it from there). The photo goes back to its original, which is never changed, and you can start editing again.`,
+    yes: 'Delete edited version', danger: true});
+  if (!r) return;
+  const wasViewing = viewId === id;
+  busy(true, 'Deleting…');
+  try{
+    const j = await (await fetch(`/api/photos/${id}/delete`, {method:'POST'})).json();
+    if (!j.ok){ busy(false); toast(j.message, 9000); return; }
+    closeViewer(); await load(false); toast(j.message, 6000);
+    if (wasViewing) openViewer(id);
+  }catch(e){ busy(false); toast('Sorry, that failed: ' + e.message, 9000); }
+}
+
+/* Gemini AI on/off */
+let aiOn = true;
+fetch('/api/ai').then(r => r.json()).then(j => { aiOn = j.ai; $('aicb').checked = aiOn; }).catch(() => {});
+$('aicb').addEventListener('change', async () => {
+  aiOn = $('aicb').checked;
+  try{ await fetch('/api/ai', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ai: aiOn})}); }catch(e){}
+  toast(aiOn ? 'Gemini AI is on.' : 'Gemini AI is off - nothing will be sent to Gemini.', 3000);
+});
+
+/* context menu */
+function showMenu(x, y, id){
+  menuId = id; const p = photos[id], m = $('menu');
+  const items = [['dust','Remove scratches and dust'],['enhance','Enhance image'],['upscale','Upscale image'],['fh','Flip Horizontally'],['fv','Flip Vertically']];
+  if (p.isBW) items.push(['colourise', aiOn ? 'Colourise (AI)' : 'Colourise (on this PC)']);
+  items.push(['—'],['custom','Tell me what you want… (AI)'],['identify', p.identified ? 'Identified' : 'Identify… (AI)'],['—'],['bwflag', p.isBW ? 'This is really a colour photo' : 'This is really a B&W photo'],['—'],['print','Print…']);
+  if (p.canUndo) items.push(['—'],['undo','Undo last edit']);
+  if (p.edited) items.push(['—'],['delete','Delete edited version']);
+  const AIACT = ['custom'];
+  m.innerHTML = items.map(it => it[0]==='—' ? '<hr>'
+    : (!aiOn && AIACT.includes(it[0])) ? `<div class="off" title="Switched off - tick &quot;Use Gemini AI&quot; at the top of the page">${it[1]}</div>`
+    : `<div data-a="${it[0]}"${it[0]==='delete'?' class="danger"':''}>${it[1]}</div>`).join('');
+  m.style.display = 'block';
+  m.style.left = Math.min(x, innerWidth - m.offsetWidth - 6) + 'px';
+  m.style.top  = Math.min(y, innerHeight - m.offsetHeight - 6) + 'px';
+}
+$('menu').addEventListener('click', e => { const a = e.target.dataset.a; if (!a) return; hideMenu(); if (a === 'delete') deletePhoto(menuId); else if (a === 'print') printPhoto(menuId); else if (a === 'custom') tellMe(menuId); else if (a === 'identify') identify(menuId); else act(a, menuId); });
+function hideMenu(){ $('menu').style.display = 'none'; }
+document.addEventListener('click', hideMenu);
+document.addEventListener('scroll', hideMenu, true);
+document.addEventListener('contextmenu', e => { if (!e.target.closest('.card') && e.target.id !== 'vimg') hideMenu(); });
+
+/* Identify... */
+let idId = -1, idFields = [], idInfo = null;
+async function identify(id){
+  idId = id;
+  try{
+    const j = await (await fetch(`/api/photos/${id}/info`)).json();
+    idFields = j.fields || []; idInfo = j.info;
+  }catch(e){ toast('Could not reach the app: ' + e.message); return; }
+  if (idInfo) showIdentify(); else runIdentify();
+}
+async function runIdentify(revise){
+  const id = idId;
+  $('idlg').style.display = 'none';
+  busy(true, revise ? 'Saved. Asking the AI to rethink the rest using your corrections…' : 'Identifying… (asking the AI, usually under a minute)');
+  try{
+    const r = await fetch(`/api/photos/${id}/identify`, {method:'POST'});
+    const j = await r.json();
+    busy(false);
+    if (!j.ok){ toast(j.message); if (idInfo) showIdentify(); return; }
+    idInfo = j.info; idFields = j.fields || idFields;
+    if (j.photo){ photos[id] = j.photo; render(); }
+    showIdentify(); toast(j.message);
+  }catch(e){ busy(false); toast('Sorry, that failed: ' + e.message); }
+}
+function showIdentify(){
+  const p = photos[idId], inf = idInfo || {fields:{}};
+  $('isum').innerHTML = `<b>${esc(p.name)}</b>` + (inf.summary ? ' · ' + esc(inf.summary) : '') +
+    (inf.source ? `<br>Answered by ${esc(inf.source)}${inf.when ? ' on ' + esc(inf.when) : ''}. AI answers can be wrong — please check them.` : '');
+  $('itbl').innerHTML = idFields.map(([k, label]) => {
+    const f = (inf.fields || {})[k] || {value:'unknown', confidence:'low', reason:''};
+    const c = f.checked ? 'checked' : (f.confidence || 'low');
+    const badge = f.checked ? 'Checked' : (c.charAt(0).toUpperCase() + c.slice(1) + ' confidence');
+    return `<tr><td>${esc(label)}</td><td><input type="text" data-k="${k}" value="${esc(f.value || '')}">` +
+      (f.reason && !f.checked ? `<div class="why">${esc(f.reason)}</div>` : '') +
+      `</td><td><span class="conf ${c}">${badge}</span></td><td><label><input type="checkbox" data-ck="${k}"${f.checked ? ' checked' : ''}> Correct</label></td></tr>`;
+  }).join('');
+  $('idlg').style.display = 'flex';
+}
+$('itbl').addEventListener('input', e => { const k = e.target.dataset.k; if (k){ const c = document.querySelector(`#itbl input[data-ck="${k}"]`); if (c) c.checked = true; } });
+$('icancel').onclick = () => { $('idlg').style.display = 'none'; };
+$('iagain').onclick = () => runIdentify();
+$('iclear').onclick = async () => {
+  const id = idId;
+  $('idlg').style.display = 'none';
+  const ok = await confirmBox({title:'Clear all the identification details?',
+    text:`Everything identified for ${photos[id].name} will be wiped, including anything checked by hand. The photo itself is not changed. You can use Identify again afterwards.`,
+    yes:'Clear all', danger:true});
+  if (!ok){ $('idlg').style.display = 'flex'; return; }
+  try{
+    const j = await (await fetch(`/api/photos/${id}/info/clear`, {method:'POST'})).json();
+    if (j.photo){ photos[id] = j.photo; render(); if (viewId === id) openViewer(id, true); }
+    idInfo = null; toast(j.message);
+  }catch(e){ toast('Sorry, that failed: ' + e.message); }
+};
+$('isave').onclick = async () => {
+  const fields = {};
+  let changed = false;
+  idFields.forEach(([k]) => { const v = document.querySelector(`#itbl input[data-k="${k}"]`).value;
+                              const was = (((idInfo || {}).fields || {})[k] || {}).value || '';
+                              if (v.trim() !== was.trim()) changed = true;
+                              fields[k] = {value: v, checked: document.querySelector(`#itbl input[data-ck="${k}"]`).checked}; });
+  try{
+    const j = await (await fetch(`/api/photos/${idId}/info`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({fields})})).json();
+    if (!j.ok){ toast(j.message); return; }
+    idInfo = j.info; if (j.photo){ photos[idId] = j.photo; render(); }
+    $('idlg').style.display = 'none';
+    if (changed) runIdentify(true);           // feed the corrections back: the AI rethinks everything else
+    else toast(j.message);
+  }catch(e){ toast('Sorry, that failed: ' + e.message); }
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('idlg').style.display === 'flex'){ e.stopPropagation(); $('idlg').style.display = 'none'; } }, true);
+
+let customId = -1;
+async function tellMe(id){
+  customId = id; $('aprompt').value = '';
+  const canArea = viewId === id && !viewOrig && $('viewer').style.display !== 'none';
+  $('ascope').style.display = canArea ? 'block' : 'none';
+  document.querySelector('input[name="ascope"][value="all"]').checked = true;
+  $('adlg').style.display = 'flex'; $('aprompt').focus();
+  const box = $('arecent'); box.innerHTML = '';
+  try{
+    const j = await (await fetch('/api/prompts')).json();
+    if (j.prompts && j.prompts.length){
+      box.textContent = 'Recent requests (click to reuse):';
+      j.prompts.forEach(t => { const d = document.createElement('div'); d.textContent = t; d.title = t; d.onclick = () => { $('aprompt').value = t; $('aprompt').focus(); }; box.appendChild(d); });
+    }
+  }catch(e){}
+}
+async function runCustom(ow, fromArea){
+  const id = fromArea ? viewId : customId, prompt = fromArea ? areaPrompt : $('aprompt').value.trim();
+  if (prompt.length < 3){ toast('Please type what you would like done to the photo.'); return; }
+  if (!fromArea && $('ascope').style.display !== 'none' && pval('ascope') === 'area'){      // go and mark the area first
+    $('adlg').style.display = 'none'; areaPrompt = prompt; setCrop(true, 'area'); return;
+  }
+  if (fromArea && (!cropOn || !cropRect || id < 0)) return;
+  const area = fromArea ? {x0: cropRect.u0, y0: cropRect.v0, x1: cropRect.u1, y1: cropRect.v1} : null;
+  $('adlg').style.display = 'none';
+  busy(true, 'Asking the AI… (this can take a minute or two)');
+  try{
+    const r = await fetch(`/api/photos/${id}/custom` + (ow ? '?overwrite=1' : ''), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({prompt, area})});
+    const j = await r.json();
+    if (r.status === 409 && j.needsConfirm){
+      busy(false);
+      const ok = await confirmBox({title:'A file with that name already exists', text:j.message, yes:'Replace it', danger:true});
+      if (ok) return runCustom(true, fromArea);
+      return;
+    }
+    if (!j.ok){ toast(j.message, 12000); $('aprompt').value = prompt; }
+    else {
+      photos[id] = j.photo; render(); if (fromArea) await setCrop(false);
+      if (viewId === id) openViewer(id, false);
+      toast(j.message + ' Use Show original / Show edited (O) to compare.', 12000);
+    }
+  }catch(e){ toast('Sorry, that failed: ' + e.message, 9000); }
+  busy(false);
+}
+$('acancel').onclick = () => { $('adlg').style.display = 'none'; };
+$('ago').onclick = () => runCustom();
+$('aprompt').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); runCustom(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('adlg').style.display === 'flex'){ e.stopPropagation(); $('adlg').style.display = 'none'; } }, true);
+
+let printId = -1, printNat = [1, 1];
+const pval = n => document.querySelector(`input[name="${n}"]:checked`).value;
+function updatePrintPreview(){
+  const bw = pval('pcol') === 'bw';
+  let o = pval('pori');
+  if (o === 'auto') o = printNat[0] > printNat[1] ? 'landscape' : 'portrait';
+  const sh = $('psheet'), long = 320, short = Math.round(long * 210 / 297);
+  sh.style.width = (o === 'landscape' ? long : short) + 'px'; sh.style.height = (o === 'landscape' ? short : long) + 'px';
+  $('pimg').style.filter = bw ? 'grayscale(1)' : 'none';
+}
+function printPhoto(id){
+  const p = photos[id]; printId = id;
+  document.querySelector(`input[name="pcol"][value="${p.isBW ? 'bw' : 'col'}"]`).checked = true;
+  document.querySelector('input[name="pori"][value="auto"]').checked = true;
+  const im = $('pimg'); im.onload = () => { printNat = [im.naturalWidth, im.naturalHeight]; updatePrintPreview(); };
+  im.src = imgUrl(p, false, false);
+  updatePrintPreview();
+  $('pdlg').style.display = 'flex';
+}
+document.querySelectorAll('#popts input').forEach(i => i.addEventListener('change', updatePrintPreview));
+$('pcancel').onclick = () => { $('pdlg').style.display = 'none'; };
+$('pgo').onclick = async () => {
+  const id = printId, opts = {mono: pval('pcol') === 'bw', orient: pval('pori')};
+  $('pdlg').style.display = 'none';
+  busy(true, 'Opening the print window…');
+  try{
+    const j = await (await fetch(`/api/photos/${id}/print`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(opts)})).json();
+    busy(false);
+    if (j.fallback) browserPrint(id, opts);
+    else toast(j.message, 6000);
+  }catch(e){ busy(false); toast('Sorry, printing failed: ' + e.message, 8000); }
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('pdlg').style.display === 'flex'){ e.stopPropagation(); $('pdlg').style.display = 'none'; } }, true);
+function browserPrint(id, opts){       // fallback: the browser's own print window
+  const p = photos[id];
+  let f = $('printframe'); if (f) f.remove();
+  f = document.createElement('iframe'); f.id = 'printframe';
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  const page = opts.orient === 'auto' ? '' : `size:${opts.orient};`;
+  f.onload = () => {
+    const d = f.contentDocument;
+    d.open(); d.write(`<!doctype html><title>${esc(p.name)}</title><style>@page{margin:8mm;${page}}html,body{margin:0;height:100%}img{display:block;max-width:100%;max-height:100vh;margin:auto;object-fit:contain;${opts.mono ? 'filter:grayscale(1);' : ''}}</style><img id="i" src="${imgUrl(p, true, false)}">`); d.close();
+    d.getElementById('i').onload = () => { f.contentWindow.focus(); f.contentWindow.print(); };
+  };
+  document.body.appendChild(f);
+}
+
+const BUSY = {bwflag:'Changing…', dust:'Removing scratches and dust…', enhance:'Enhancing…', upscale:'Upscaling… (can take a minute or two on big photos)', fh:'Flipping…', fv:'Flipping…',
+  colourise:'Colourising… (the first time, the AI model downloads and loads — this can take several minutes)',
+  custom:'Asking the AI…', undo:'Undoing…', revert:'Reverting…'};
+async function act(a, id, overwrite){
+  busy(true, BUSY[a]);
+  try{
+    const r = await fetch(`/api/photos/${id}/${a}` + (overwrite ? '?overwrite=1' : ''), {method:'POST'});
+    const j = await r.json();
+    if (r.status === 409 && j.needsConfirm){
+      busy(false);
+      const ok = await confirmBox({title:'A file with that name already exists', text:j.message, yes:'Replace it', danger:true});
+      if (ok) return act(a, id, true);
+      return;
+    }
+    if (!j.ok){ toast(j.message, 9000); }
+    else {
+      photos[id] = j.photo;
+      render();
+      if (viewId === id) openViewer(id, a !== 'fh' && a !== 'fv');
+      toast(j.message, 7000);
+    }
+  }catch(e){ toast('Sorry, that failed: ' + e.message, 9000); }
+  busy(false);
+}
+
+let busyT0 = 0, busyIv = null;
+function busyTick(){
+  const n = Math.floor((Date.now() - busyT0) / 1000);
+  $('busytime').textContent = `Elapsed ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+}
+function busy(on, t){
+  $('busy').style.display = on ? 'flex' : 'none';
+  if (t) $('busytxt').textContent = t;
+  if (on && !busyIv){ busyT0 = Date.now(); busyTick(); busyIv = setInterval(busyTick, 1000); }
+  if (!on && busyIv){ clearInterval(busyIv); busyIv = null; }
+}
+let tt, tt2; function toast(m){                     // always shown near the top, fades out after about 4 seconds
+  const e = $('toast'); e.textContent = m; clearTimeout(tt); clearTimeout(tt2);
+  e.classList.remove('fade'); e.style.display = 'block';
+  const inViewer = $('viewer').style.display && $('viewer').style.display !== 'none';
+  const hd = document.querySelector('header'); let top = (!inViewer && hd) ? Math.round(hd.getBoundingClientRect().bottom + 8) : 12;
+  for (const id of ['croppanel','rotpanel','satpanel']){ const q = $(id); if (q && q.offsetParent !== null){ top = Math.max(top, q.getBoundingClientRect().bottom + 8); } }
+  e.style.top = top + 'px';
+  tt = setTimeout(() => { e.classList.add('fade'); tt2 = setTimeout(() => e.style.display = 'none', 800); }, 4000); }
+
+// ---- updates ----
+let updInfo = null;
+async function checkUpdate(force){
+  try{
+    const j = await (await fetch('/api/update/check' + (force ? '?force=1' : ''))).json();
+    updInfo = j;
+    $('ver').textContent = j.current && j.current !== '0' ? 'v' + j.current : '';
+    if (j.available){
+      $('updtxt').textContent = `A new version of Motorbase is available (${j.latest}) - you have ${j.current}.`;
+      $('updnotes').textContent = j.notes || 'No notes for this version.';
+      $('updbar').style.display = 'flex';
+    } else if (force){
+      toast(!j.configured ? 'Updates are not set up on this copy yet.' : j.ok ? `Motorbase is up to date (${j.current}).` : j.message);
+    }
+  }catch(e){ if (force) toast('Could not check for updates: ' + e.message); }
+}
+async function runUpdate(){
+  const ok = await confirmBox({title: 'Update Motorbase?', text: `This downloads the new version (${updInfo.latest}), keeps a backup of the old files, and restarts Motorbase. Your photos, edits and settings are not touched.`, yes: 'Update now'});
+  if (!ok) return;
+  const oldBoot = updInfo.boot;
+  busy(true, 'Updating Motorbase…');
+  try{
+    const j = await (await fetch('/api/update/apply', {method: 'POST'})).json();
+    if (!j.ok){ busy(false); toast(j.message, 9000); return; }
+    if (!j.updated){ busy(false); $('updbar').style.display = 'none'; toast(j.message); return; }
+    busy(true, 'Updated - restarting Motorbase (a new black window will open for a moment)…');
+    const t0 = Date.now();
+    const poll = async () => {
+      try{
+        const k = await (await fetch('/api/update/check')).json();
+        if (k.boot && k.boot !== oldBoot){ location.reload(); return; }
+      }catch(e){}
+      if (Date.now() - t0 > 180000){ busy(false); toast('Motorbase is taking a while to restart. If nothing happens, run start.bat again.', 15000); return; }
+      setTimeout(poll, 2000);
+    };
+    setTimeout(poll, 3000);
+  }catch(e){ busy(false); toast('Sorry, the update failed: ' + e.message, 9000); }
+}
+$('updgo').onclick = runUpdate;
+$('updlater').onclick = () => $('updbar').style.display = 'none';
+$('updwhat').onclick = () => { const n = $('updnotes'); n.style.display = n.style.display === 'block' ? 'none' : 'block'; };
+$('ver').onclick = () => checkUpdate(true);
+checkUpdate(false);
+
+load(false);
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Motorbase - what's new (newest first)
+
+2026.11.26.1
+- Adjust panel in the photo viewer: Brightness, Contrast, Saturation, and Red / Green / Blue colour balance
+- Motorbase can now update itself: a yellow bar appears when a new version is out

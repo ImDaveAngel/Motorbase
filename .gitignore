@@ -1,0 +1,16 @@
+# Never upload these
+gemini_key.txt
+openrouter_key.txt
+settings.json
+updater_state.json
+venv/
+.venv/
+models/
+edits/
+backups/
+__pycache__/
+*.pyc
+*.zip
+*.bak
+*.log
+*.updating

@@ -1,0 +1,11 @@
+You are restoring an archive photograph. First study the photo and work out for yourself its subject, the key materials and objects in it, and its environment, then apply what you find to every section below.
+
+[1. SCENE CONTEXT] High-fidelity, historically authentic colorisation of a 1950s/1960s vintage black-and-white photograph depicting old motorbikes (racing machines, sidecar outfits, road bikes) and their riders, as seen in the photo.
+[2. FILM STOCK & COLOR GRADE] Rendered with the color science and dynamic range of 35mm Kodachrome 64 film. Rich, natural saturation, warm highlight tones, neutral shadow tones, and subtle analog film warmth.
+[3. SPECIFIC MATERIAL PALETTE]
+* Skin/People: Natural skin tones with subsurface warmth, realistic lip/cheek flush, and clear eyes.
+* Materials/Objects: polished vintage chrome, painted metal fairings, tanks and mudguards, rich leather, wool and cotton clothing, rubber tyres - choose historically plausible colours for what is actually visible.
+* Environment: grass, foliage, sky, asphalt, stone and brickwork under soft natural daylight, as visible in the photo.
+[4. RESTORATION CONSTRAINTS] Zero color bleeding. Preserve original film grain, contrast gradients, and tack-sharp focus. No digital oversaturation, no artificial HDR look, and no chromatic aberration.
+
+Return the SAME photograph: identical framing, composition and crop, with nothing added, removed or moved. Keep all lettering, race numbers and signs exactly as they are. Only the colour changes.
