@@ -1,5 +1,9 @@
 Motorbase - what's new (newest first)
 
+2026.12.06.1
+- Change folder: the Browse... window now always opens on top instead of hiding behind the browser
+- Change folder: clicking OK in the Browse... window now opens that folder straight away (no extra Open folder click)
+
 2026.11.26.1
 - Adjust panel in the photo viewer: Brightness, Contrast, Saturation, and Red / Green / Blue colour balance
 - Motorbase can now update itself: a yellow bar appears when a new version is out

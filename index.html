@@ -907,7 +907,7 @@ $('dlgbrowse').onclick = async () => {
   try{
     const j = await (await fetch('/api/folder/browse', {method:'POST'})).json();
     if (!j.ok) $('dlgerr').textContent = j.message;
-    else if (j.path) $('dlgpath').value = j.path;
+    else if (j.path){ $('dlgpath').value = j.path; b.disabled = false; b.textContent = 'Browse…'; return submitFolder(); }   // OK in the folder window opens it straight away
   }catch(e){ $('dlgerr').textContent = 'Could not open the folder window: ' + e.message; }
   b.disabled = false; b.textContent = 'Browse…';
 };

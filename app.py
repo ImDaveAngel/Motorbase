@@ -1577,20 +1577,46 @@ def set_folder():
 
 @app.post("/api/folder/browse")
 def browse_folder():
-    """Opens a normal Windows 'choose folder' window on THIS computer (the app runs locally)."""
+    """Opens a normal Windows 'choose folder' window on THIS computer (the app runs locally).
+    Uses the Windows folder picker via PowerShell, owned by an always-on-top window so it can't hide
+    behind the browser. Falls back to tkinter if PowerShell isn't available."""
     import subprocess
-    code = ("import sys,tkinter as tk\nfrom tkinter import filedialog\n"
-            "r=tk.Tk(); r.withdraw(); r.attributes('-topmost',True)\n"
-            "print(filedialog.askdirectory(initialdir=sys.argv[1], title='Choose your photo folder', parent=r) or '')")
     start = str(PHOTO_DIR if PHOTO_DIR.is_dir() else Path.home())
-    try:
-        out = subprocess.run([sys.executable, "-c", code, start], capture_output=True, text=True, timeout=600)
-    except Exception as e:
-        return jsonify({"ok": False, "message": f"Couldn't open the folder window ({e}). Type or paste the path instead."}), 500
-    if out.returncode != 0:
-        return jsonify({"ok": False, "message": "Couldn't open the folder window on this computer. "
-                                                "Type or paste the folder path instead."}), 500
-    path = out.stdout.strip().splitlines()[-1].strip() if out.stdout.strip() else ""
+    path, err = None, None
+    if IS_WINDOWS:
+        ps = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+              "Add-Type -AssemblyName System.Windows.Forms;"
+              "$o=New-Object System.Windows.Forms.Form -Property @{TopMost=$true;ShowInTaskbar=$false};"
+              "$d=New-Object System.Windows.Forms.FolderBrowserDialog;"
+              "$d.Description='Choose your photo folder';$d.ShowNewFolderButton=$false;"
+              "$d.SelectedPath=$env:MB_START;"
+              "if($d.ShowDialog($o) -eq [System.Windows.Forms.DialogResult]::OK){[Console]::Out.Write($d.SelectedPath)};"
+              "$o.Dispose()")
+        try:
+            out = subprocess.run(["powershell", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                                 capture_output=True, timeout=600, env={**os.environ, "MB_START": start},
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if out.returncode == 0:
+                path = out.stdout.decode("utf-8", "replace").strip()
+            else:
+                err = out.stderr.decode("utf-8", "replace").strip()[-300:]
+        except Exception as e:
+            err = str(e)
+        if err:
+            print("Folder picker (PowerShell) failed:", err)
+    if path is None:
+        code = ("import sys,tkinter as tk\nfrom tkinter import filedialog\n"
+                "r=tk.Tk(); r.attributes('-topmost',True); r.geometry('1x1+200+200'); r.update(); r.lift(); r.focus_force()\n"
+                "print(filedialog.askdirectory(initialdir=sys.argv[1], title='Choose your photo folder', parent=r) or '')")
+        try:
+            out = subprocess.run([sys.executable, "-c", code, start], capture_output=True, text=True, timeout=600)
+        except Exception as e:
+            return jsonify({"ok": False, "message": f"Couldn't open the folder window ({e}). Type or paste the path instead."}), 500
+        if out.returncode != 0:
+            print("Folder picker (tkinter) failed:", out.stderr.strip()[-300:])
+            return jsonify({"ok": False, "message": "Couldn't open the folder window on this computer. "
+                                                    "Type or paste the folder path instead."}), 500
+        path = out.stdout.strip().splitlines()[-1].strip() if out.stdout.strip() else ""
     return jsonify({"ok": True, "path": str(Path(path)) if path else ""})
 
 
